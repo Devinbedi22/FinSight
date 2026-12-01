@@ -7,6 +7,7 @@ from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.db.base import Base
 
 
 @lru_cache
@@ -23,8 +24,14 @@ def get_engine() -> Engine:
             cursor.execute("PRAGMA journal_mode=WAL")
             cursor.close()
 
+        import app.db.models  # ensure models are registered
+        Base.metadata.create_all(bind=engine)
         return engine
-    return create_engine(url, pool_pre_ping=True)
+
+    engine = create_engine(url, pool_pre_ping=True)
+    import app.db.models
+    Base.metadata.create_all(bind=engine)
+    return engine
 
 
 def get_db() -> Generator[Session, None, None]:

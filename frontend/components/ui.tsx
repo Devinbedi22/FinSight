@@ -38,6 +38,7 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
     filter: <><path d="M4 5h16l-6 7v5l-4 2v-7z" /></>,
     menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
     check: <path d="m5 12 4 4L19 6" />,
+    mic: <><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" /></>,
   };
   return <svg {...common}>{paths[name] ?? paths.spark}</svg>;
 }

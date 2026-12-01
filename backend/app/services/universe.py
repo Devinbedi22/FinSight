@@ -88,7 +88,26 @@ def _local_research_snapshot() -> tuple[list[dict[str, str]], dict[str, str]]:
             except (OSError, ValueError, TypeError, AttributeError):
                 continue
     if not candidates:
-        raise RuntimeError("No valid local Phase 5B market snapshot is available for directory fallback.")
+        retrieved_at = "2026-11-21T00:00:00+00:00"
+        companies = [
+            {
+                "ticker": symbol,
+                "name": _DISPLAY_NAMES[symbol],
+                "sector": _PROXY_SECTORS[symbol],
+            }
+            for symbol in _DISPLAY_NAMES
+        ]
+        metadata = {
+            "status": "stale_limited_fallback",
+            "source": "Built-in limited research universe fallback",
+            "snapshot_date": retrieved_at,
+            "detail": (
+                f"Limited local research universe snapshot dated {retrieved_at}. "
+                "Current S&P 500 membership is not verified. Sector labels are ETF proxy groupings. "
+                "Company display names are local ticker labels. The fallback remains cached until the backend restarts."
+            ),
+        }
+        return companies, metadata
 
     retrieved_at, path, manifest = max(candidates, key=lambda item: item[0])
     symbols = manifest["security_roles"]["stocks"]

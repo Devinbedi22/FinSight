@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, Float, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, Float, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -51,3 +51,28 @@ class IngestionState(Base):
     last_error: Mapped[str | None] = mapped_column(Text)
     last_result: Mapped[dict | None] = mapped_column(_JSON, nullable=True)
     relevance_backfill_before_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class VoiceAnalysis(Base):
+    """Persisted earnings call or interview vocal sentiment and acoustic prosody."""
+
+    __tablename__ = "voice_analyses"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ticker: Mapped[str] = mapped_column(String(16), index=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    call_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    duration_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    overall_sentiment: Mapped[str] = mapped_column(String(16), nullable=False)
+    confidence_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.5)
+    stress_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.3)
+    valence: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    arousal: Mapped[float] = mapped_column(Float, nullable=False, default=0.5)
+    multimodal_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    tone_mismatch: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    mismatch_warning: Mapped[str | None] = mapped_column(Text, nullable=True)
+    segments: Mapped[list] = mapped_column(_JSON, nullable=False, default=list)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+

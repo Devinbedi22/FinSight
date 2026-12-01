@@ -15,6 +15,7 @@ const navigation = [
   ] },
   { label: "Intelligence", items: [
     { label: "Research assistant", href: "/research", icon: "spark" },
+    { label: "Voice sentiment", href: "/voice", icon: "mic" },
     { label: "Events", href: "/events", icon: "calendar" },
     { label: "Predictions", href: "/predictions", icon: "pulse" },
   ] },
@@ -27,7 +28,7 @@ const navigation = [
 const pageNames: Record<string, string> = {
   dashboard: "Market overview", news: "Financial news", predictions: "Predictions",
   companies: "Companies", compare: "Compare companies", research: "Research assistant",
-  events: "Events", watchlist: "Watchlist", backtesting: "Backtesting",
+  events: "Events", voice: "Voice & executive sentiment", watchlist: "Watchlist", backtesting: "Backtesting",
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {

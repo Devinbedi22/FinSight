@@ -1,5 +1,10 @@
 """FastAPI application entry point."""
 
+import os
+os.environ.setdefault("USE_TF", "0")
+os.environ.setdefault("USE_TORCH", "1")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 import logging
@@ -50,6 +55,13 @@ def _scheduled_ingest() -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    try:
+        with Session(get_engine()) as session:
+            from app.services.news_seed import seed_news_if_empty
+            seed_news_if_empty(session)
+    except Exception as exc:
+        logger.warning("Could not check/seed initial news on startup: %s", exc)
+
     if settings.news_ingest_enabled:
         logger.info(
             "Automatic news ingestion enabled: every %d minutes; first run in 30 seconds",
