@@ -162,7 +162,9 @@ npm run build
 - **SEC EDGAR**: Requires a valid contact email in `SEC_USER_AGENT` inside `backend/.env`; missing XBRL tags remain empty rather than estimated.
 - **News & Events**: Google News RSS may rate-limit (`HTTP 429`); curated seed stories (`news_seed.py`) populate an empty DB. Corporate events use explainable headline regex patterns (`novelty_status: "not_available"`).
 - **Voice Uploads**: Server-side decoding supports uncompressed WAV / raw 16-bit PCM (browser microphone capture encodes 16-bit PCM WAV natively); compressed `.mp3`/`.m4a` requires external transcoding to WAV.
-- **Forecasts & Backtesting**: `FinancialBERT Model v2` produces an uncalibrated single point estimate. Walk-forward backtests in `/backtesting` simulate historical `open[t+1]` fills with configurable slippage, and news/voice vetoes apply only where local persisted records exist for those dates.
+- **Forecasts & Backtesting**: `FinancialBERT Model v2` produces an uncalibrated single point estimate. `/strategy/backtest/{ticker}` and `/strategy/portfolio-backtest` simulate after-close rules with next-open entries and exits, a configurable fee, and optional dated news/voice vetoes; they do not replay the live FinancialBERT gate.
+
+For the separation between live inference, decision-support backtesting, and the Phase 5A–5E research evaluations, see the [model and evaluation methodology](docs/model-methodology.md).
 
 ---
 

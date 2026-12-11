@@ -2,6 +2,8 @@
 
 **Audit scope:** Current state of the FinSight repository (`backend/`, `frontend/`, `docker-compose.yml`, and `docs/`). This document reflects directly observed modules, endpoints, database tables, and verified test suites.
 
+> **Documentation references:** The current route inventory and request flows are maintained in the [API and service communication contract](../.github/modernize/assessment/engines/facts/api-service-contracts.md). The [model and evaluation methodology](model-methodology.md) distinguishes live inference, the decision-support backtester, and the separate Phase 5A–5E research experiments.
+
 ---
 
 ## Executive Summary
