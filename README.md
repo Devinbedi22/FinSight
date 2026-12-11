@@ -113,6 +113,8 @@ docker compose up --build
 
 ## API Reference (`/api/v1`)
 
+For the complete endpoint inventory, request/response contracts, and data-flow diagram, see the [API and service communication contract](.github/modernize/assessment/engines/facts/api-service-contracts.md).
+
 | Group | Endpoint | Method | Purpose |
 | :--- | :--- | :---: | :--- |
 | **Health** | `/health` | `GET` | Backend liveness check |
