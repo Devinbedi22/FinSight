@@ -1,8 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { EmptyState, PageHeader, Panel, StatusBadge } from "@/components/ui";
+import { createSpeechRecognition, type BrowserSpeechRecognition } from "@/lib/audio-recorder";
+import { EmptyState, PageHeader, Icon, Panel, StatusBadge } from "@/components/ui";
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1";
 const suggestions = [
@@ -51,6 +52,8 @@ export default function ResearchAssistantPage() {
   const [error, setError] = useState("");
   const [providerStatus, setProviderStatus] = useState<ProviderStatus | null>(null);
   const [directory, setDirectory] = useState<Directory | null>(null);
+  const [listening, setListening] = useState(false);
+  const speechRef = useRef<BrowserSpeechRecognition | null>(null);
   const providerMessage = !providerStatus
     ? "Checking optional research provider…"
     : providerStatus.configured
@@ -108,6 +111,33 @@ export default function ResearchAssistantPage() {
     void ask(question);
   }
 
+  function toggleVoicePrompt() {
+    if (listening && speechRef.current) {
+      speechRef.current.stop();
+      setListening(false);
+      return;
+    }
+    const recognition = createSpeechRecognition();
+    if (!recognition) {
+      setError("Live voice dictation requires Chrome or Edge Web Speech API.");
+      return;
+    }
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = "en-US";
+    recognition.onresult = (evt) => {
+      const spoken = Array.from(evt.results)
+        .map((r) => r[0].transcript)
+        .join(" ");
+      setQuestion(spoken);
+    };
+    recognition.onerror = () => setListening(false);
+    recognition.onend = () => setListening(false);
+    speechRef.current = recognition;
+    setListening(true);
+    recognition.start();
+  }
+
   return (
     <div>
       <PageHeader eyebrow="Evidence-led research" title="Research assistant" description="Ask about supported S&P 500 companies. Each response is assembled from FinSight's existing market, SEC, technical, and persisted-news data." />
@@ -142,9 +172,15 @@ export default function ResearchAssistantPage() {
 
         <form onSubmit={onSubmit} className="flex flex-col gap-3 border-t border-[var(--line-soft)] bg-[var(--panel-soft)] p-4 sm:flex-row sm:items-end sm:px-6">
           <label className="min-w-0 flex-1 text-xs font-medium text-[var(--muted)]">Your research question
-            <textarea value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={500} rows={2} placeholder="Ask about a supported company…" className="mt-2 block min-h-20 w-full resize-y rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] px-3 py-2.5 text-sm leading-5 text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--accent-strong)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-strong)]/30" />
+            <textarea value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={500} rows={2} placeholder="Ask about a supported company or click Voice Input…" className="mt-2 block min-h-20 w-full resize-y rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] px-3 py-2.5 text-sm leading-5 text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--accent-strong)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-strong)]/30" />
           </label>
-          <button type="submit" disabled={loading || !question.trim()} className="min-h-11 rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-[#241f32] hover:bg-accent-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-50">{loading ? "Researching…" : "Ask"}</button>
+          <div className="flex gap-2">
+            <button type="button" onClick={toggleVoicePrompt} disabled={loading} className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold ${listening ? "border-negative bg-negative/20 text-negative" : "border-[var(--line)] bg-[var(--panel)] text-[var(--text)] hover:bg-[var(--panel-raised)]"}`} title="Speak your research question">
+              <Icon name="mic" size={15} />
+              {listening ? "Listening…" : "Speak"}
+            </button>
+            <button type="submit" disabled={loading || !question.trim()} className="min-h-11 rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-[#241f32] hover:bg-accent-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-50">{loading ? "Researching…" : "Ask"}</button>
+          </div>
         </form>
         {error && <p className="px-4 pb-4 text-xs text-negative" role="status">The last request did not complete. You can edit the question and try again.</p>}
       </Panel>
@@ -152,12 +188,32 @@ export default function ResearchAssistantPage() {
   );
 }
 
+function exportBriefMarkdown(answer: ResearchAnswer) {
+  const lines = [
+    `# FinSight Research Brief (${answer.companies.map((c) => c.ticker).join(", ") || "Market"})`,
+    `Generated: ${new Date(answer.generated_at).toISOString()}`,
+    "",
+    "## Verified Findings",
+    ...answer.findings.map((f) => `- ${f.text} [${f.citations.join(", ")}]`),
+    "",
+    "## Supporting Evidence",
+    ...answer.evidence.map((e) => `- **${e.id}** (${e.source}): ${e.claim}`),
+  ];
+  const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `FinSight_Research_${answer.companies[0]?.ticker ?? "Brief"}.md`;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
 function AnswerCard({ answer }: { answer: ResearchAnswer }) {
   const deterministicStatuses = new Set(["not_configured", "configuration_incomplete", "unsupported_provider", "provider_timeout", "provider_rate_limited", "provider_unavailable", "invalid_response", "invalid_citations", "unsupported_numbers", "context_too_large", "no_evidence_fallback"]);
   const statusLabel = answer.llm_status === "generated" ? "LLM · evidence citations validated" : deterministicStatuses.has(answer.llm_status) ? "Deterministic findings" : answer.llm_status;
   const providerFallback = answer.llm_status !== "generated" && !["not_configured", "no_evidence_fallback"].includes(answer.llm_status);
   return <div className="max-w-4xl space-y-4 rounded-xl border border-[var(--line-soft)] bg-[var(--panel)] p-4 sm:p-5">
-    <div className="flex flex-wrap items-center gap-2"><StatusBadge tone={answer.llm_status === "generated" ? "green" : "blue"}>{statusLabel}</StatusBadge><StatusBadge tone="muted">{answer.intent}</StatusBadge>{answer.companies.map((company) => <Link key={company.ticker} href={`/companies/${company.ticker}`} className="rounded-md border border-[var(--line)] px-2 py-1 text-[11px] text-[var(--accent-strong)] hover:border-[var(--accent-strong)]">{company.ticker}</Link>)}<span className="text-[10px] text-[var(--subtle)]">Generated {new Date(answer.generated_at).toLocaleString()}</span></div>
+    <div className="flex flex-wrap items-center gap-2"><StatusBadge tone={answer.llm_status === "generated" ? "green" : "blue"}>{statusLabel}</StatusBadge><StatusBadge tone="muted">{answer.intent}</StatusBadge>{answer.companies.map((company) => <Link key={company.ticker} href={`/companies/${company.ticker}`} className="rounded-md border border-[var(--line)] px-2 py-1 text-[11px] text-[var(--accent-strong)] hover:border-[var(--accent-strong)]">{company.ticker}</Link>)}<span className="text-[10px] text-[var(--subtle)]">Generated {new Date(answer.generated_at).toLocaleString()}</span><button type="button" onClick={() => exportBriefMarkdown(answer)} className="ml-auto rounded-md border border-[var(--line)] px-2.5 py-1 text-[10px] font-semibold text-[var(--accent-strong)] hover:bg-[var(--panel-raised)]">Export .md</button></div>
     {providerFallback && <p role="status" className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs leading-5 text-warning">The optional language-model explanation was unavailable or failed validation. FinSight is showing its deterministic evidence summary.</p>}
     {answer.narrative && <div className="rounded-lg border border-[var(--line)] bg-[var(--panel-soft)] p-4"><p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-[var(--accent-strong)]">LLM interpretation</p><p className="whitespace-pre-wrap text-sm leading-6 text-[var(--text)]">{answer.narrative}</p>{answer.narrative_citations?.length ? <div className="mt-3 flex flex-wrap gap-2" aria-label="Interpretation citations">{answer.narrative_citations.map((id) => <a key={id} href={`#${id}`} className="min-h-9 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--accent-strong)] underline decoration-dotted underline-offset-2">[{id}]</a>)}</div> : null}</div>}
     <div className="space-y-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">Verified findings</p>{answer.findings.map((finding, index) => <p key={index} className="text-sm leading-6 text-[var(--text)]">{finding.text} {finding.citations.map((id) => <a key={id} href={`#${id}`} className="ml-1 text-xs font-semibold text-[var(--accent-strong)] underline decoration-dotted underline-offset-2">[{id}]</a>)}</p>)}</div>

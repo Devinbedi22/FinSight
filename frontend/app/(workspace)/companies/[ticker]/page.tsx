@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CompanyPriceChart, PricePredictionChart, type ForecastPoint, type NewsMarker } from "@/components/charts";
 import { WatchlistButton } from "@/components/watchlist";
+import { VoiceSentimentCard } from "@/components/voice-sentiment";
 import { EmptyState, PageHeader, Panel, PanelHeading, StatCard, StatusBadge } from "@/components/ui";
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1";
@@ -189,7 +190,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ ticker
 
   return <>
     <div className="mb-5 text-[11px] text-[var(--subtle)]"><Link href="/companies" className="hover:text-white">S&amp;P 500</Link><span className="px-2">/</span>{ticker}</div>
-    <PageHeader eyebrow={`${profile?.sector ?? "S&P 500 company"}${fundamentals?.industry ? ` · ${fundamentals.industry}` : ""}`} title={companyName || "Company analysis"} description={`${ticker}${profile?.sector ? ` · ${profile.sector}` : ""} · Company analysis from available market, SEC filing, and stored news data.`} action={<div className="flex flex-wrap items-center gap-2">{profile && <WatchlistButton company={{ ticker: profile.ticker, name: profile.name, sector: profile.sector }} />}<StatusBadge tone={profileError ? "amber" : "green"}>{profileError ? "Partial company data" : profile ? "Company profile" : "Loading"}</StatusBadge></div>} />
+    <PageHeader eyebrow={`${profile?.sector ?? "S&P 500 company"}${fundamentals?.industry ? ` · ${fundamentals.industry}` : ""}`} title={companyName || "Company analysis"} description={`${ticker}${profile?.sector ? ` · ${profile.sector}` : ""} · Company analysis from available market, SEC filing, and stored news data.`} action={<div className="flex flex-wrap items-center gap-2">{ticker && <a href={`${API}/companies/${encodeURIComponent(ticker)}/tear-sheet.pdf`} download={`FinSight_${ticker}_Research_Brief.pdf`} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/15 px-3 py-1.5 text-xs font-semibold text-accent-strong hover:bg-accent/25">Export PDF Brief ↗</a>}{profile && <WatchlistButton company={{ ticker: profile.ticker, name: profile.name, sector: profile.sector }} />}<StatusBadge tone={profileError ? "amber" : "green"}>{profileError ? "Partial company data" : profile ? "Company profile" : "Loading"}</StatusBadge></div>} />
     {directory?.status === "stale_limited_fallback" && <div role="status" className="mb-4 rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs leading-5 text-warning">{directory.detail} Current quotes, historical prices, and SEC metrics are loaded independently and may be unavailable.</div>}
     {profileError && <div role="status" className="mb-4 rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-warning">Company directory unavailable: {profileError}</div>}
     <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -224,6 +225,10 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ ticker
       <PanelHeading title="Financial fundamentals" detail={fundamentals ? `Source: ${fundamentals.source} · retrieved ${new Date(fundamentals.retrieved_at).toLocaleString()}` : "Reported financial facts; unavailable values are not estimated"} action={fundamentals?.source_url ? <a href={fundamentals.source_url} target="_blank" rel="noreferrer" className="text-xs text-[var(--accent-strong)] hover:text-white">SEC filings ↗</a> : undefined} />
       {fundamentalsLoading ? <p className="p-5 text-xs text-[var(--muted)]" role="status">Loading SEC-reported facts…</p> : fundamentalsError ? <EmptyState title="Fundamentals unavailable" description={`${fundamentalsError} Configure the SEC_USER_AGENT setting with an application name and monitored contact email. Market and news sections remain independent.`} /> : <div className="grid gap-px bg-[var(--line-soft)] sm:grid-cols-2 xl:grid-cols-3">{Object.entries(metricLabels).map(([key, label]) => { const metric = metrics[key] ?? null; return <div key={key} className="bg-[var(--panel)] p-4"><p className="text-xs text-[var(--muted)]">{label}</p><p className="mt-2 text-xl font-semibold tabular-nums text-[var(--text)]">{metricValue(key, metric)}</p><p className="mt-1.5 text-[10px] leading-4 text-[var(--subtle)]">{metricNote(metric)}</p>{metric?.note && <p className="mt-1 text-[10px] text-[var(--subtle)]">{metric.note}</p>}</div>; })}</div>}
     </Panel>
+
+    <div className="mt-5">
+      <VoiceSentimentCard ticker={ticker} />
+    </div>
 
     <div className="mt-5 grid gap-5 xl:grid-cols-2">
       <Panel className="min-w-0 overflow-hidden">

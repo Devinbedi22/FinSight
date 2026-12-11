@@ -32,3 +32,4 @@ Restart the backend after changing the variables. `GET /api/v1/research/status` 
 - Numeric claims in the model narrative must already appear in a deterministic finding. The verified findings remain separately visible in the UI.
 - Missing evidence remains missing; the assistant does not fabricate a value or substitute an external source.
 - Explanations are descriptive, not financial advice, causal proof, or validated forecasts.
+- The `/research` UI also supports client-side browser dictation (**Speak**, via Web Speech API where supported) and **Export `.md`** download of verified findings and evidence.

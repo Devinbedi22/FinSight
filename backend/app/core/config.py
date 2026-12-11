@@ -1,5 +1,10 @@
 """Environment-backed application settings."""
 
+import os
+os.environ.setdefault("USE_TF", "0")
+os.environ.setdefault("USE_TORCH", "1")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+
 from functools import lru_cache
 from pathlib import Path
 
@@ -30,6 +35,9 @@ class Settings(BaseSettings):
     cohere_rerank_model: str = "rerank-english-v3.0"
     impact_neutral_band: float = 0.002
     stocky_model_id: str = "stocky-ai/stock-predictor-scratch"
+    voice_sentiment_enabled: bool = True
+    voice_sentiment_model_id: str = "superb/wav2vec2-base-superb-er"
+    voice_fusion_alpha: float = 0.55
     sp500_constituents_url: str = "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv"
     us_listed_symbols_url: str = "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqtraded.txt"
     google_news_rss_url: str = "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en"
